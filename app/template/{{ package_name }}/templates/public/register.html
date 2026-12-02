@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% from "macros.html" import render_field %}
+{% block content %}
+  <h1>Register</h1>
+  <form method="post" action="{{ url_for('public.register') }}" class="card">
+    {{ form.csrf_token }}
+    {{ render_field(form.username) }}
+    {{ render_field(form.email) }}
+    {{ render_field(form.password) }}
+    {{ render_field(form.confirm) }}
+    <button type="submit" class="button">Create account</button>
+  </form>
+{% endblock %}

@@ -1,0 +1,26 @@
+"""The JSON API lists usernames to logged-in callers and refuses everyone else."""
+
+from collections.abc import Callable
+
+from flask.testing import FlaskClient
+
+from {{ package_name }}.models import User
+
+
+def test_users_requires_a_session(client: FlaskClient) -> None:
+    response = client.get("/api/v1/users")
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "login required"}
+
+
+def test_users_lists_ids_and_usernames_for_a_logged_in_user(
+    client: FlaskClient, make_user: Callable[..., User], login: Callable[[str], None]
+) -> None:
+    make_user("grace")
+    make_user("ada")
+    login("ada")
+    response = client.get("/api/v1/users")
+    assert response.status_code == 200
+    usernames = [user["username"] for user in response.get_json()["users"]]
+    assert usernames == ["ada", "grace"]
+    assert set(response.get_json()["users"][0]) == {"id", "username"}

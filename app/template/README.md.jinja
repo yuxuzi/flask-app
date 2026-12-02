@@ -1,0 +1,40 @@
+# {{ project_name }}
+
+{{ description }}.
+
+Run it:
+
+```bash
+export SECRET_KEY=$(uv run python -c 'import secrets; print(secrets.token_urlsafe(32))')
+uv sync
+uv run flask --app {{ package_name }}.app:create_app db upgrade
+uv run flask --app {{ package_name }}.app:create_app create-user ada ada@example.com
+uv run flask --app {{ package_name }}.app:create_app run --debug
+```
+
+Then open http://127.0.0.1:5000. Settings come from the environment (see `.env.example`); the
+app does not read a `.env` file itself. `DATABASE_URL` defaults to a SQLite file in Flask's
+`instance/` folder.
+
+## Checks
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy {{ package_name }} tests
+```
+
+The tests run offline on SQLite, including a migration test on a temporary file.
+
+## Layout
+
+- `{{ package_name }}/app.py`: the app factory
+- `{{ package_name }}/public/`, `{{ package_name }}/user/`: blueprints
+- `{{ package_name }}/models.py`, `migrations/`: SQLAlchemy 2 models and Alembic migrations
+- `{{ package_name }}/templates/`, `{{ package_name }}/static/css/style.css`: pages and plain CSS
+{%- if 'api' in components %}
+- `{{ package_name }}/api/`: JSON API at `/api/v1/users` (needs a logged-in session)
+{%- endif %}
+
+See `AGENTS.md` for coding-agent guidance.

@@ -1,0 +1,55 @@
+# AGENTS.md
+
+Guidance for coding agents working in `{{ project_name }}`. `CLAUDE.md` imports this file.
+
+## Project
+
+{{ description.rstrip('.') }}. A Flask 3 web app (`{{ package_name }}`) on Python {{ python_version }}+,
+with an app factory, `public` and `user` blueprints, SQLAlchemy 2 models, and Flask-Login accounts.
+`uv` is the only required tool: never use pip, virtualenv activation, or make.
+
+## Commands
+
+- Install or refresh the environment: `uv sync`
+- Test: `uv run pytest`
+- Lint: `uv run ruff check .`
+- Format: `uv run ruff format .` (check only: `uv run ruff format --check .`)
+- Type-check: `uv run mypy {{ package_name }} tests`
+- Run the dev server: `uv run flask --app {{ package_name }}.app:create_app run --debug`
+- Create an account: `uv run flask --app {{ package_name }}.app:create_app create-user NAME EMAIL`
+- Apply migrations: `uv run flask --app {{ package_name }}.app:create_app db upgrade`
+- After changing a model: `uv run flask --app {{ package_name }}.app:create_app db migrate -m "message"`, then review the new file in `migrations/versions/`
+- One-off tools without installing them: `uvx <tool>`
+
+## Layout and layering
+
+- `{{ package_name }}/app.py`: `create_app()`, the only place that wires extensions, blueprints, and the CLI.
+- `{{ package_name }}/settings.py`: `Settings.from_env()`; the only code that reads environment variables.
+- `{{ package_name }}/extensions.py`: unbound extension objects (`db`, `migrate`, `login_manager`, `csrf`).
+- `{{ package_name }}/models.py`: SQLAlchemy 2 models with `Mapped` columns and the Flask-Login user loader.
+- `{{ package_name }}/public/`: home, register, login, logout (blueprint `public`).
+- `{{ package_name }}/user/`: pages that need a login (blueprint `user`, under `/user`).
+- `{{ package_name }}/cli.py`: the `create-user` command.
+- `{{ package_name }}/templates/` and `static/css/style.css`: Jinja templates and one plain CSS file. There is no npm or asset build.
+- `migrations/`: Alembic migrations written by Flask-Migrate. Ruff does not check them.
+- `tests/`: pytest on an in-memory SQLite app with CSRF off, except `test_csrf.py`.
+
+## Conventions
+
+- Read configuration only through `Settings`; never call `os.environ` elsewhere.
+- Use `db.session` with `select(...)` (SQLAlchemy 2 style); do not use the legacy `Model.query`.
+- Keep every form a Flask-WTF `FlaskForm` so it carries a CSRF token; the global `CSRFProtect` covers the rest.
+- Type-annotate everything; mypy runs in strict mode and must stay clean. Ruff owns formatting and import order.
+- Add dependencies with `uv add` or `uv add --dev`; never edit `uv.lock` by hand.
+
+## Testing
+
+- Add or update tests with every behavior change, including the failure path.
+- Tests run offline on SQLite. Do not point them at a real database or use real credentials.
+- Before reporting work as done, run the test, lint, format, and type-check commands and report the real results.
+
+## Safety
+
+- Never read, print, or commit `.env` files, `SECRET_KEY` values, or database files.
+- Registration is open and there is no email verification, rate limit, or admin role. Add them before exposing the app publicly.
+- Keep `SESSION_COOKIE_SECURE` and HTTPS to your deployment; the app does not set them.

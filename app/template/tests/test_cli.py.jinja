@@ -1,0 +1,28 @@
+"""The ``create-user`` command prompts for the password and refuses duplicates."""
+
+from flask import Flask
+
+from {{ package_name }}.extensions import db
+from {{ package_name }}.models import User
+
+PASSWORD = "a long enough password"
+
+
+def test_create_user_prompts_for_password(app: Flask) -> None:
+    runner = app.test_cli_runner()
+    result = runner.invoke(
+        args=["create-user", "ada", "ada@example.com"], input=f"{PASSWORD}\n{PASSWORD}\n"
+    )
+    assert result.exit_code == 0, result.output
+    user = db.session.query(User).filter_by(username="ada").one()
+    assert user.check_password(PASSWORD)
+
+
+def test_create_user_refuses_a_duplicate(app: Flask) -> None:
+    runner = app.test_cli_runner()
+    runner.invoke(args=["create-user", "ada", "ada@example.com"], input=f"{PASSWORD}\n{PASSWORD}\n")
+    result = runner.invoke(
+        args=["create-user", "ada", "other@example.com"], input=f"{PASSWORD}\n{PASSWORD}\n"
+    )
+    assert result.exit_code != 0
+    assert "already registered" in result.output

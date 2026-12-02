@@ -1,0 +1,64 @@
+"""Shared fixtures: an in-memory SQLite app, a test client, and account helpers."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+
+import pytest
+from flask import Flask
+from flask.testing import FlaskClient
+
+from {{ package_name }}.app import create_app
+from {{ package_name }}.extensions import db
+from {{ package_name }}.models import User
+from {{ package_name }}.settings import Settings
+
+PASSWORD = "correct horse battery"
+
+
+@pytest.fixture
+def app() -> Iterator[Flask]:
+    """An app on in-memory SQLite with CSRF off, so tests post forms directly."""
+    flask_app = create_app(
+        Settings(
+            secret_key="test-secret",
+            database_url="sqlite://",
+            testing=True,
+            csrf_enabled=False,
+        )
+    )
+    with flask_app.app_context():
+        db.create_all()
+        yield flask_app
+        db.session.remove()
+        db.drop_all()
+
+
+@pytest.fixture
+def client(app: Flask) -> FlaskClient:
+    """A test client for ``app``."""
+    return app.test_client()
+
+
+@pytest.fixture
+def make_user(app: Flask) -> Callable[..., User]:
+    """Create an account with the shared test password."""
+
+    def _make(username: str = "ada", email: str | None = None) -> User:
+        user = User(username=username, email=email or f"{username}@example.com")
+        user.set_password(PASSWORD)
+        db.session.add(user)
+        db.session.commit()
+        return user
+
+    return _make
+
+
+@pytest.fixture
+def login(client: FlaskClient) -> Callable[[str], None]:
+    """Log the test client in as ``username`` with the shared password."""
+
+    def _login(username: str) -> None:
+        client.post("/login", data={"username": username, "password": PASSWORD})
+
+    return _login

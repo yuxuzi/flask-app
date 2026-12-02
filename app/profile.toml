@@ -1,0 +1,15 @@
+contract = 1
+id = "app"
+name = "Flask web app"
+description = "A Flask 3 app: app factory, public and user blueprints, SQLAlchemy 2 typed models, Flask-Migrate, Flask-Login registration and login, CSRF-protected Flask-WTF forms, environment settings, a flask CLI command, and offline tests. Optional JSON API component."
+version = "1"
+kind = "service"
+status = "stable"
+supported_python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+optional_components = ["api"]
+questions = ["description", "author", "email", "python_version", "license"]
+lifecycle_commands = ["uv sync", "uv run ruff check .", "uv run ruff format --check .", "uv run mypy {package} tests", "uv run pytest"]
+security_posture = "The app refuses to start without SECRET_KEY in the environment, and no other secret is built in. The default database is a SQLite file in Flask's instance folder; a DATABASE_URL for another database carries credentials, so supply it through the environment. Passwords are stored as Werkzeug password hashes and sessions are signed cookies. Registration is open: there is no email verification, rate limiting, or admin role, and the session cookie flags (Secure, SameSite) are left to your deployment. The generated checks run offline on SQLite and do not test deployment, HTTPS, the database migrations against PostgreSQL, password policy beyond a minimum length, or the optional API's behaviour beyond its login rule."
+
+[dependency_groups]
+dev = ["mypy>=1.11", "pytest>=8.0", "ruff>=0.6"]

@@ -1,0 +1,38 @@
+"""Application factory: ``create_app`` builds and wires the Flask app."""
+
+from __future__ import annotations
+
+from flask import Flask
+
+{% if 'api' in components %}from .api.views import bp as api_bp
+{% endif %}from .cli import register_cli
+from .extensions import csrf, db, login_manager, migrate
+from .public.views import bp as public_bp
+from .settings import Settings
+from .user.views import bp as user_bp
+
+
+def create_app(settings: Settings | None = None) -> Flask:
+    """Return a configured app. Tests pass ``settings``; the default reads the environment."""
+    if settings is None:
+        settings = Settings.from_env()
+    app = Flask(__name__.split(".")[0])
+    app.config.update(
+        SECRET_KEY=settings.secret_key,
+        SQLALCHEMY_DATABASE_URI=settings.database_url,
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        TESTING=settings.testing,
+        WTF_CSRF_ENABLED=settings.csrf_enabled,
+    )
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+    login_manager.login_view = "public.login"
+    csrf.init_app(app)
+    app.register_blueprint(public_bp)
+    app.register_blueprint(user_bp)
+{%- if 'api' in components %}
+    app.register_blueprint(api_bp)
+{%- endif %}
+    register_cli(app)
+    return app

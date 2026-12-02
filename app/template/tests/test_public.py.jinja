@@ -1,0 +1,91 @@
+"""Public pages: registration, login, logout, and the safe ``next`` redirect."""
+
+from collections.abc import Callable
+
+from flask.testing import FlaskClient
+
+from {{ package_name }}.extensions import db
+from {{ package_name }}.models import User
+
+PASSWORD = "correct horse battery"
+
+GOOD_FORM = {
+    "username": "grace",
+    "email": "grace@example.com",
+    "password": "a long enough password",
+    "confirm": "a long enough password",
+}
+
+
+def test_home_page_renders(client: FlaskClient) -> None:
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"Welcome" in response.data
+
+
+def test_register_creates_a_hashed_account(client: FlaskClient) -> None:
+    response = client.post("/register", data=GOOD_FORM)
+    assert response.status_code == 302
+    user = db.session.query(User).filter_by(username="grace").one()
+    assert user.check_password("a long enough password")
+
+
+def test_register_rejects_duplicates_and_short_passwords(
+    client: FlaskClient, make_user: Callable[..., User]
+) -> None:
+    make_user("grace", "grace@example.com")
+    duplicate = client.post("/register", data=GOOD_FORM)
+    assert duplicate.status_code == 200
+    assert b"already registered" in duplicate.data or b"is taken" in duplicate.data
+
+    short = dict(
+        GOOD_FORM, username="new", email="new@example.com", password="short", confirm="short"
+    )
+    assert client.post("/register", data=short).status_code == 200
+    assert db.session.query(User).filter_by(username="new").count() == 0
+
+
+def test_login_with_correct_password_redirects_to_members(
+    client: FlaskClient, make_user: Callable[..., User]
+) -> None:
+    make_user("ada")
+    response = client.post("/login", data={"username": "ada", "password": PASSWORD})
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/user/")
+
+
+def test_wrong_password_gives_one_generic_message(
+    client: FlaskClient, make_user: Callable[..., User]
+) -> None:
+    make_user("ada")
+    wrong_password = client.post("/login", data={"username": "ada", "password": "nope"})
+    unknown_user = client.post("/login", data={"username": "nobody", "password": "nope"})
+    assert b"Invalid username or password." in wrong_password.data
+    assert b"Invalid username or password." in unknown_user.data
+
+
+def test_next_only_follows_paths_on_this_site(
+    client: FlaskClient, make_user: Callable[..., User]
+) -> None:
+    make_user("ada")
+    external = client.post(
+        "/login?next=https://evil.example/steal",
+        data={"username": "ada", "password": PASSWORD},
+    )
+    assert external.headers["Location"].endswith("/user/")
+
+    client.post("/logout")
+    local = client.post(
+        "/login?next=/user/ada",
+        data={"username": "ada", "password": PASSWORD},
+    )
+    assert local.headers["Location"].endswith("/user/ada")
+
+
+def test_logout_needs_post(
+    client: FlaskClient, make_user: Callable[..., User], login: Callable[[str], None]
+) -> None:
+    make_user("ada")
+    login("ada")
+    assert client.get("/logout").status_code == 405
+    assert client.post("/logout").status_code == 302

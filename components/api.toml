@@ -1,0 +1,15 @@
+contract = 1
+id = "api"
+name = "JSON API blueprint"
+description = "A JSON blueprint at /api/v1 with one resource, users, that lists usernames to logged-in callers, plus tests."
+version = "1"
+status = "stable"
+compatible_profiles = ["app"]
+paths = [
+    "{package}/api/*.py",
+    "tests/test_api.py",
+]
+security_notes = [
+    "The users resource returns usernames and ids; it answers only to a logged-in session, and anything else gets 401 JSON.",
+    "The API has no token authentication: it reuses the session cookie of the web login.",
+]

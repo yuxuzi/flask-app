@@ -1,0 +1,7 @@
+contract = 1
+id = "flask-app"
+name = "Flask web app"
+description = "A Flask 3 web app with an app factory, blueprints, SQLAlchemy 2 models, migrations, login, CSRF-protected forms, and offline pytest tests; an optional JSON API."
+version = "1.0.0"
+categories = ["web"]
+keywords = ["flask", "web", "sqlalchemy", "login", "forms", "jinja", "migrations", "wtforms"]

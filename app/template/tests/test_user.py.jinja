@@ -1,0 +1,32 @@
+"""The user blueprint needs a login."""
+
+from collections.abc import Callable
+
+from flask.testing import FlaskClient
+
+from {{ package_name }}.models import User
+
+
+def test_members_requires_login(client: FlaskClient) -> None:
+    response = client.get("/user/")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_members_lists_accounts_for_a_logged_in_user(
+    client: FlaskClient, make_user: Callable[..., User], login: Callable[[str], None]
+) -> None:
+    make_user("ada")
+    make_user("grace")
+    login("ada")
+    page = client.get("/user/")
+    assert page.status_code == 200
+    assert b"grace" in page.data
+
+
+def test_unknown_profile_is_404(
+    client: FlaskClient, make_user: Callable[..., User], login: Callable[[str], None]
+) -> None:
+    make_user("ada")
+    login("ada")
+    assert client.get("/user/nobody").status_code == 404

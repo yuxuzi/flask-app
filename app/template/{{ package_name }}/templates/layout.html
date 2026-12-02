@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ config.get("APP_TITLE", "Web app") }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="{{ url_for('public.home') }}">Home</a>
+      <nav>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('user.members') }}">Members</a>
+          <form class="inline" method="post" action="{{ url_for('public.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link">Log out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('public.login') }}">Log in</a>
+          <a href="{{ url_for('public.register') }}">Register</a>
+        {% endif %}
+      </nav>
+    </header>
+    <main>
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="flash flash-{{ category }}">{{ message }}</p>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

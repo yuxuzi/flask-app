@@ -1,0 +1,17 @@
+"""Passwords are stored as hashes and checked against them."""
+
+from flask import Flask
+
+from {{ package_name }}.extensions import db
+from {{ package_name }}.models import User
+
+
+def test_password_is_hashed_and_checked(app: Flask) -> None:
+    user = User(username="ada", email="ada@example.com")
+    user.set_password("correct horse battery")
+    db.session.add(user)
+    db.session.commit()
+
+    assert user.password_hash != "correct horse battery"
+    assert user.check_password("correct horse battery")
+    assert not user.check_password("wrong password")

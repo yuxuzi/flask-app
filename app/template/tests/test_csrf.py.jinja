@@ -1,0 +1,40 @@
+"""With CSRF on, a form post without the token is refused and nothing is written."""
+
+from flask.testing import FlaskClient
+
+from {{ package_name }}.app import create_app
+from {{ package_name }}.extensions import db
+from {{ package_name }}.models import User
+from {{ package_name }}.settings import Settings
+
+
+def test_register_without_csrf_token_is_refused() -> None:
+    app = create_app(Settings(secret_key="test-secret", database_url="sqlite://", testing=True))
+    with app.app_context():
+        db.create_all()
+        client: FlaskClient = app.test_client()
+        response = client.post(
+            "/register",
+            data={
+                "username": "eve",
+                "email": "eve@example.com",
+                "password": "a long enough password",
+                "confirm": "a long enough password",
+            },
+        )
+        assert response.status_code == 400
+        assert db.session.query(User).count() == 0
+        db.session.remove()
+        db.drop_all()
+
+
+def test_form_page_carries_a_token() -> None:
+    csrf_app = create_app(
+        Settings(secret_key="test-secret", database_url="sqlite://", testing=True)
+    )
+    with csrf_app.app_context():
+        db.create_all()
+        page = csrf_app.test_client().get("/login")
+        assert b'name="csrf_token"' in page.data
+        db.session.remove()
+        db.drop_all()
